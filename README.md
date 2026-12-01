@@ -3,7 +3,7 @@
 Ansible project that automates the configuration, backup, and verification of a four-device enterprise network (2 routers, 2 switches) simulated in GNS3. Built as the capstone of the Advanced Network Technology Bootcamp at Tuwaiq Academy.
 
 
-![Topology](Network_Topology.png)
+![Network Topology](Topology.png)
 
 ## What it configures
 
