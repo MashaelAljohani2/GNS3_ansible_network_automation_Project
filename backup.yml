@@ -1,0 +1,24 @@
+---
+- name: Backup Network Configurations
+  hosts: all
+  gather_facts: no
+  tasks:
+    - name: Get current date and time from control node
+      set_fact:
+        backup_date: "{{ lookup('pipe', 'date +%Y-%m-%d') }}"
+        backup_time: "{{ lookup('pipe', 'date +%H-%M') }}"
+
+    - name: Create backup directory
+      file:
+        path: ./backups
+        state: directory
+
+    - name: Get running configuration
+      ios_command:
+        commands: show running-config
+      register: config_output
+
+    - name: Save configuration to local file
+      copy:
+        content: "{{ config_output.stdout[0] }}"
+        dest: "./backups/{{ inventory_hostname }}_{{ backup_date }}_{{ backup_time }}.txt"
