@@ -1,0 +1,386 @@
+
+---
+- name: Configure R1
+  hosts: R1
+  gather_facts: no
+
+  tasks:
+    - name: Basic R1 configuration
+      ios_config:
+        lines:
+          - hostname R1
+          - no ip domain-lookup
+
+    - name: Enable trunk physical interface to S1
+      ios_config:
+        lines:
+          - description TRUNK_TO_SW1
+          - no shutdown
+        parents: interface GigabitEthernet3/0
+
+    - name: Configure VLAN 10 gateway
+      ios_config:
+        lines:
+          - description IT_GATEWAY
+          - encapsulation dot1Q 10
+          - ip address 192.168.10.1 255.255.255.192
+        parents: interface GigabitEthernet3/0.10
+
+    - name: Configure VLAN 20 gateway
+      ios_config:
+        lines:
+          - description NOC_GATEWAY
+          - encapsulation dot1Q 20
+          - ip address 192.168.10.65 255.255.255.192
+        parents: interface GigabitEthernet3/0.20
+
+    - name: Configure VLAN 30 gateway
+      ios_config:
+        lines:
+          - description HELPDESK_GATEWAY
+          - encapsulation dot1Q 30
+          - ip address 192.168.10.129 255.255.255.192
+        parents: interface GigabitEthernet3/0.30
+
+    - name: Configure R1 link to R2
+      ios_config:
+        lines:
+          - description LINK_TO_R2
+          - ip address 10.0.0.1 255.255.255.252
+          - no shutdown
+        parents: interface Serial2/1
+
+    - name: Configure DHCP excluded addresses on R1
+      ios_config:
+        lines:
+          - ip dhcp excluded-address 192.168.10.1 192.168.10.10
+          - ip dhcp excluded-address 192.168.10.65 192.168.10.75
+          - ip dhcp excluded-address 192.168.10.129 192.168.10.139
+
+    - name: Configure DHCP pool for VLAN 10 IT
+      ios_config:
+        lines:
+          - network 192.168.10.0 255.255.255.192
+          - default-router 192.168.10.1
+          - dns-server 8.8.8.8
+        parents: ip dhcp pool IT
+
+    - name: Configure DHCP pool for VLAN 20 NOC
+      ios_config:
+        lines:
+          - network 192.168.10.64 255.255.255.192
+          - default-router 192.168.10.65
+          - dns-server 8.8.8.8
+        parents: ip dhcp pool NOC
+
+    - name: Configure DHCP pool for VLAN 30 HELPDESK
+      ios_config:
+        lines:
+          - network 192.168.10.128 255.255.255.192
+          - default-router 192.168.10.129
+          - dns-server 8.8.8.8
+        parents: ip dhcp pool HELPDESK
+
+    - name: Configure OSPF on R1
+      ios_config:
+        lines:
+          - router-id 1.1.1.1
+          - network 10.0.0.0 0.0.0.3 area 0
+          - network 192.168.10.0 0.0.0.255 area 0
+        parents: router ospf 1
+
+    - name: Save R1 configuration
+      ios_config:
+        save_when: never
+
+
+- name: Configure R2
+  hosts: R2
+  gather_facts: no
+
+  tasks:
+    - name: Basic R2 configuration
+      ios_config:
+        lines:
+          - hostname R2
+          - no ip domain-lookup
+
+    - name: Enable trunk physical interface to S2
+      ios_config:
+        lines:
+          - description TRUNK_TO_S2
+          - no shutdown
+        parents: interface GigabitEthernet3/0
+
+    - name: Configure VLAN 40 gateway
+      ios_config:
+        lines:
+          - description MARKETING_GATEWAY
+          - encapsulation dot1Q 40
+          - ip address 192.168.20.1 255.255.255.192
+        parents: interface GigabitEthernet3/0.40
+
+    - name: Configure VLAN 50 gateway
+      ios_config:
+        lines:
+          - description FINANCE_GATEWAY
+          - encapsulation dot1Q 50
+          - ip address 192.168.20.65 255.255.255.192
+        parents: interface GigabitEthernet3/0.50
+
+    - name: Configure VLAN 60 gateway
+      ios_config:
+        lines:
+          - description HR_GATEWAY
+          - encapsulation dot1Q 60
+          - ip address 192.168.20.129 255.255.255.192
+        parents: interface GigabitEthernet3/0.60
+
+    - name: Configure R2 link to R1
+      ios_config:
+        lines:
+          - description LINK_TO_R1_1
+          - ip address 10.0.0.2 255.255.255.252
+          - no shutdown
+        parents: interface Serial2/1
+
+    - name: Configure DHCP excluded addresses on R2
+      ios_config:
+        lines:
+          - ip dhcp excluded-address 192.168.20.1 192.168.20.10
+          - ip dhcp excluded-address 192.168.20.65 192.168.20.75
+          - ip dhcp excluded-address 192.168.20.129 192.168.20.139
+
+    - name: Configure DHCP pool for VLAN 40 MARKETING
+      ios_config:
+        lines:
+          - network 192.168.20.0 255.255.255.192
+          - default-router 192.168.20.1
+          - dns-server 8.8.8.8
+        parents: ip dhcp pool MARKETING
+
+    - name: Configure DHCP pool for VLAN 50 FINANCE
+      ios_config:
+        lines:
+          - network 192.168.20.64 255.255.255.192
+          - default-router 192.168.20.65
+          - dns-server 8.8.8.8
+        parents: ip dhcp pool FINANCE
+
+    - name: Configure DHCP pool for VLAN 60 HR
+      ios_config:
+        lines:
+          - network 192.168.20.128 255.255.255.192
+          - default-router 192.168.20.129
+          - dns-server 8.8.8.8
+        parents: ip dhcp pool HR
+
+    - name: Configure OSPF on R2
+      ios_config:
+        lines:
+          - router-id 2.2.2.2
+          - network 10.0.0.0 0.0.0.3 area 0
+          - network 192.168.20.0 0.0.0.255 area 0
+        parents: router ospf 1
+
+    - name: Save R2 configuration
+      ios_config:
+        save_when: never
+
+
+- name: Configure S1
+  hosts: S1
+  gather_facts: no
+
+  tasks:
+    - name: Basic S1 configuration
+      ios_config:
+        lines:
+          - hostname SW1
+          - no ip domain-lookup
+
+    - name: Create VLANs on SW1
+      ios_config:
+        lines:
+          - vlan 10
+          - name IT
+          - vlan 20
+          - name NOC
+          - vlan 30
+          - name HELPDESK
+          - vlan 99
+          - name BLACKHOLE
+          - vlan 100
+          - name MANAGEMENT
+          - vlan 999
+          - name NATIVE
+
+    - name: Configure IT access port
+      ios_config:
+        lines:
+          - description PC_IT
+          - switchport mode access
+          - switchport access vlan 10
+          - spanning-tree portfast
+          - spanning-tree bpduguard enable
+          - no shutdown
+        parents: interface Gi1/0
+
+    - name: Configure NOC access port
+      ios_config:
+        lines:
+          - description PC_NOC
+          - switchport mode access
+          - switchport access vlan 20
+          - spanning-tree portfast
+          - spanning-tree bpduguard enable
+          - no shutdown
+        parents: interface Gi1/1
+
+    - name: Configure HELPDESK access port
+      ios_config:
+        lines:
+          - description PC_HELPDESK
+          - switchport mode access
+          - switchport access vlan 30
+          - spanning-tree portfast
+          - spanning-tree bpduguard enable
+          - no shutdown
+        parents: interface Gi1/2
+
+    - name: Configure trunk to R1
+      ios_config:
+        lines:
+          - description TRUNK_TO_R1
+          - switchport trunk encapsulation dot1q
+          - switchport mode trunk
+          - switchport trunk native vlan 999
+          - switchport trunk allowed vlan 10,20,30,99,999
+          - switchport nonegotiate
+          - no shutdown
+        parents: interface Gi1/3
+
+    - name: Disable unused ports on S1
+      ios_config:
+        lines:
+          - description UNUSED_BLACKHOLE_PORT
+          - switchport mode access
+          - switchport access vlan 99
+          - shutdown
+        parents: "interface {{ item }}"
+      loop:
+        - Gi0/0
+        - Gi0/2
+        - Gi0/3
+        - Gi2/0
+        - Gi2/1
+        - Gi2/2
+        - Gi2/3
+        - Gi3/0
+        - Gi3/1
+        - Gi3/2
+        - Gi3/3
+
+    - name: Save S1 configuration
+      ios_config:
+        save_when: never
+
+
+- name: Configure S2
+  hosts: S2
+  gather_facts: no
+
+  tasks:
+    - name: Basic S2 configuration
+      ios_config:
+        lines:
+          - hostname S2
+          - no ip domain-lookup
+
+    - name: Create VLANs on S2
+      ios_config:
+        lines:
+          - vlan 40
+          - name MARKETING
+          - vlan 50
+          - name FINANCE
+          - vlan 60
+          - name HR
+          - vlan 99
+          - name BLACKHOLE
+          - vlan 100
+          - name MANAGEMENT
+          - vlan 999
+          - name NATIVE
+
+    - name: Configure MARKETING access port
+      ios_config:
+        lines:
+          - description PC_MARKETING
+          - switchport mode access
+          - switchport access vlan 40
+          - spanning-tree portfast
+          - spanning-tree bpduguard enable
+          - no shutdown
+        parents: interface Gi1/0
+
+    - name: Configure FINANCE access port
+      ios_config:
+        lines:
+          - description PC_FINANCE
+          - switchport mode access
+          - switchport access vlan 50
+          - spanning-tree portfast
+          - spanning-tree bpduguard enable
+          - no shutdown
+        parents: interface Gi1/2
+
+    - name: Configure HR access port
+      ios_config:
+        lines:
+          - description PC_HR
+          - switchport mode access
+          - switchport access vlan 60
+          - spanning-tree portfast
+          - spanning-tree bpduguard enable
+          - no shutdown
+        parents: interface Gi1/1
+
+    - name: Configure trunk to R2_2
+      ios_config:
+        lines:
+          - description TRUNK_TO_R2_2
+          - switchport trunk encapsulation dot1q
+          - switchport mode trunk
+          - switchport trunk native vlan 999
+          - switchport trunk allowed vlan 40,50,60,99,999
+          - switchport nonegotiate
+          - no shutdown
+        parents: interface Gi1/3
+
+    - name: Disable unused ports on S2
+      ios_config:
+        lines:
+          - description UNUSED_BLACKHOLE_PORT
+          - switchport mode access
+          - switchport access vlan 99
+          - shutdown
+        parents: "interface {{ item }}"
+      loop:
+        - Gi0/0
+        - Gi0/2
+        - Gi0/3
+        - Gi2/0
+        - Gi2/1
+        - Gi2/2
+        - Gi2/3
+        - Gi3/0
+        - Gi3/1
+        - Gi3/2
+        - Gi3/3
+
+    - name: Save S2 configuration
+      ios_config:
+        save_when:modified
+
+        
