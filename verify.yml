@@ -1,0 +1,108 @@
+
+---
+- name: Verify Routers
+  hosts: routers
+  gather_facts: no
+
+  tasks:
+    - name: Verify router interfaces
+      ios_command:
+        commands:
+          - show ip interface brief
+      register: router_interfaces
+
+    - name: Show router interfaces
+      debug:
+        var: router_interfaces.stdout_lines
+
+    - name: Verify OSPF neighbors
+      ios_command:
+        commands:
+          - show ip ospf neighbor
+      register: ospf_neighbors
+
+    - name: Show OSPF neighbors
+      debug:
+        var: ospf_neighbors.stdout_lines
+
+    - name: Verify routing table
+      ios_command:
+        commands:
+          - show ip route
+      register: routing_table
+
+    - name: Show routing table
+      debug:
+        var: routing_table.stdout_lines
+
+    - name: Verify DHCP pools and bindings
+      ios_command:
+        commands:
+          - show ip dhcp pool
+          - show ip dhcp binding
+      register: dhcp_output
+
+    - name: Show DHCP output
+      debug:
+        var: dhcp_output.stdout_lines
+
+
+- name: Verify Switches
+  hosts: switches
+  gather_facts: no
+
+  tasks:
+    - name: Verify switch interfaces
+      ios_command:
+        commands:
+          - show ip interface brief
+      register: switch_interfaces
+
+    - name: Show switch interfaces
+      debug:
+        var: switch_interfaces.stdout_lines
+
+    - name: Verify VLANs
+      ios_command:
+        commands:
+          - show vlan brief
+      register: vlan_output
+
+    - name: Show VLAN output
+      debug:
+        var: vlan_output.stdout_lines
+
+    - name: Verify trunk ports
+      ios_command:
+        commands:
+          - show interfaces trunk
+      register: trunk_output
+
+    - name: Show trunk output
+      debug:
+        var: trunk_output.stdout_lines
+
+    - name: Verify STP summary
+      ios_command:
+        commands:
+          - show spanning-tree summary
+      register: stp_output
+
+    - name: Show STP output
+      debug:
+        var: stp_output.stdout_lines
+
+    - name: Verify access port configuration
+      ios_command:
+        commands:
+          - show running-config interface Gi1/0
+          - show running-config interface Gi1/1
+          - show running-config interface Gi1/2
+          - show running-config interface Gi0/1
+          - show running-config interface Gi1/3
+      register: access_ports_output
+
+    - name: Show access and trunk port configuration
+      debug:
+        var: access_ports_output.stdout_lines
+
